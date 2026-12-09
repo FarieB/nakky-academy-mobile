@@ -28,6 +28,8 @@ export default function PayVerificationScreen() {
     verifying,
     message,
     error,
+    retryAvailable,
+    retryVerification,
     purchaseCandidateVerification,
   } = useNakkyGooglePlayBilling();
 
@@ -82,6 +84,11 @@ export default function PayVerificationScreen() {
       {verifying ? <Text style={styles.status}>{message || "Verifying purchase..."}</Text> : null}
       {message && !verifying ? <Text style={styles.success}>{message}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {retryAvailable ? (
+        <TouchableOpacity style={styles.retryButton} onPress={retryVerification} disabled={verifying}>
+          <Text style={styles.retryText}>Retry purchase verification</Text>
+        </TouchableOpacity>
+      ) : null}
 
       <TouchableOpacity
         style={[styles.button, (!connected || loading || verifying || !config?.productId) && styles.disabled]}
@@ -117,4 +124,6 @@ const styles = StyleSheet.create({
   status: { color: "#555", marginBottom: 12, textAlign: "center" },
   success: { color: "#237a3b", marginBottom: 12, textAlign: "center" },
   error: { color: "#c62828", marginBottom: 12, textAlign: "center" },
+  retryButton: { padding: 14, borderWidth: 1, borderColor: "#d81b60", borderRadius: 10, alignItems: "center", marginBottom: 12 },
+  retryText: { color: "#d81b60", fontWeight: "bold" },
 });
