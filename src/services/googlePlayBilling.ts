@@ -11,6 +11,7 @@ type PurchaseContext = {
   courseId?: string;
   planId?: string;
   isConsumable: boolean;
+  isSubscription: boolean;
 };
 
 export function useNakkyGooglePlayBilling() {
@@ -98,9 +99,7 @@ export function useNakkyGooglePlayBilling() {
     setMessage("");
     pendingPurchase.current = context;
 
-    const isSubscription = context.purchaseType !== "course" &&
-      context.purchaseType !== "employer_subscription" ? true :
-      context.purchaseType === "employer_subscription" && Boolean(basePlanId);
+    const isSubscription = context.isSubscription;
 
     if (isSubscription) {
       const items = await fetchStoreProducts({
@@ -144,12 +143,14 @@ export function useNakkyGooglePlayBilling() {
       purchaseType: "course",
       courseId,
       isConsumable: false,
+      isSubscription: false,
     }), [startPurchase]);
 
   const purchaseCandidateVerification = useCallback((productId: string) =>
     startPurchase(productId, {
       purchaseType: "candidate_verification",
       isConsumable: false,
+      isSubscription: true,
     }), [startPurchase]);
 
   const purchaseEmployerPlan = useCallback((
@@ -161,6 +162,7 @@ export function useNakkyGooglePlayBilling() {
     purchaseType: "employer_subscription",
     planId,
     isConsumable: billingType === "one_time",
+    isSubscription: billingType === "subscription",
   }, billingType === "subscription" ? basePlanId : undefined), [startPurchase]);
 
   return {
