@@ -34,6 +34,8 @@ export default function SubscribeScreen() {
     verifying,
     message,
     error,
+    retryAvailable,
+    retryVerification,
     purchaseEmployerPlan,
   } = useNakkyGooglePlayBilling();
 
@@ -105,6 +107,11 @@ export default function SubscribeScreen() {
       {verifying ? <Text style={styles.status}>{message || "Verifying purchase..."}</Text> : null}
       {message && !verifying ? <Text style={styles.success}>{message}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {retryAvailable ? (
+        <TouchableOpacity style={styles.retryButton} onPress={retryVerification} disabled={verifying}>
+          <Text style={styles.retryText}>Retry purchase verification</Text>
+        </TouchableOpacity>
+      ) : null}
       {!connected ? <Text style={styles.status}>Connecting to Google Play...</Text> : null}
       <TouchableOpacity
         style={styles.manageButton}
@@ -142,4 +149,6 @@ const styles = StyleSheet.create({
   status: { color: "#555", textAlign: "center", marginVertical: 10 },
   success: { color: "#237a3b", textAlign: "center", marginVertical: 10 },
   error: { color: "#c62828", textAlign: "center", marginVertical: 10 },
+  retryButton: { padding: 14, borderWidth: 1, borderColor: "#d81b60", borderRadius: 10, alignItems: "center", marginBottom: 12 },
+  retryText: { color: "#d81b60", fontWeight: "bold" },
 });
