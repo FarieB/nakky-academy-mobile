@@ -1,6 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
   Alert,
@@ -10,355 +9,128 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
 import API from "../../src/services/api";
+import { useNakkyGooglePlayBilling } from "../../src/services/googlePlayBilling";
+
+type Plan = {
+  _id: string;
+  name: string;
+  price: number;
+  durationDays: number;
+  description?: string;
+  features?: string[];
+  googlePlayProductId?: string;
+  googlePlayBasePlanId?: string;
+  billingType: "subscription" | "one_time";
+};
 
 export default function SubscribeScreen() {
   const router = useRouter();
-
-  const [plans, setPlans] = useState<any[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // ==========================================
-  // FETCH SUBSCRIPTION PLANS
-  // ==========================================
-
-  const fetchPlans = async () => {
-    try {
-      const res = await API.get("/subscriptions/plans");
-
-      console.log("SUBSCRIPTION PLANS:", res.data);
-
-      setPlans(res.data);
-    } catch (err: any) {
-      console.log(
-        "FETCH PLANS ERROR:",
-        err?.response?.data || err.message
-      );
-
-      Alert.alert(
-        "Error",
-        "Failed to load subscription plans."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ==========================================
-  // CREATE EFT PAYMENT
-  // ==========================================
-
-  const subscribe = async (planId: string) => {
-    try {
-      const token = await AsyncStorage.getItem("token");
-
-      if (!token) {
-        Alert.alert(
-          "Session Expired",
-          "Please login again."
-        );
-
-        return;
-      }
-
-      API.defaults.headers.common[
-        "Authorization"
-      ] = `Bearer ${token}`;
-
-      const res = await API.post(
-        "/payments/subscription",
-        {
-          planId,
-        }
-      );
-
-      console.log(
-        "EFT SUBSCRIPTION RESPONSE:",
-        JSON.stringify(res.data, null, 2)
-      );
-
-      const data = res.data;
-
-      // ======================================
-      // VALIDATE RESPONSE
-      // ======================================
-
-      if (!data.plan) {
-        Alert.alert(
-          "Error",
-          "Subscription plan information was not returned."
-        );
-
-        return;
-      }
-
-      if (!data.payment) {
-        Alert.alert(
-          "Error",
-          "Payment information was not returned."
-        );
-
-        return;
-      }
-
-      if (!data.bankingDetails) {
-        Alert.alert(
-          "Error",
-          "Banking details were not returned."
-        );
-
-        return;
-      }
-
-      // ======================================
-      // NAVIGATE TO EFT PAYMENT SCREEN
-      // ======================================
-
-      router.push({
-        pathname: "/(employer)/eft-payment",
-        params: {
-          subscriptionId: String(data.subscription?._id || ""),
-
-          paymentId: String(data.payment?._id || ""),
-
-          planName: String(data.plan.name || ""),
-
-          amount: String(data.plan.price || ""),
-
-          durationDays: String(
-            data.plan.durationDays || ""
-          ),
-
-          paymentReference: String(
-            data.payment.paymentReference || ""
-          ),
-
-          accountName: String(
-            data.bankingDetails.accountName || ""
-          ),
-
-          bankName: String(
-            data.bankingDetails.bankName || ""
-          ),
-
-          accountNumber: String(
-            data.bankingDetails.accountNumber || ""
-          ),
-
-          branchCode: String(
-            data.bankingDetails.branchCode || ""
-          ),
-
-          accountType: String(
-            data.bankingDetails.accountType || ""
-          ),
-        },
-      });
-
-    } catch (err: any) {
-      console.log(
-        "SUBSCRIPTION ERROR:",
-        err?.response?.data || err.message
-      );
-
-      Alert.alert(
-        "Error",
-        err?.response?.data?.message ||
-          "Failed to create subscription payment."
-      );
-    }
-  };
-
-  // ==========================================
-  // LOAD PLANS
-  // ==========================================
+  const {
+    connected,
+    verifying,
+    message,
+    error,
+    purchaseEmployerPlan,
+  } = useNakkyGooglePlayBilling();
 
   useEffect(() => {
-    fetchPlans();
+    let mounted = true;
+    API.get("/payments/google-play/config")
+      .then((response) => {
+        if (mounted) setPlans(response.data?.plans || []);
+      })
+      .catch((err: any) => {
+        Alert.alert("Error", err?.response?.data?.message || "Failed to load subscription plans.");
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => { mounted = false; };
   }, []);
 
-  // ==========================================
-  // LOADING
-  // ==========================================
+  const handlePurchase = async (plan: Plan) => {
+    try {
+      await purchaseEmployerPlan(
+        plan._id,
+        plan.googlePlayProductId || "",
+        plan.billingType,
+        plan.googlePlayBasePlanId,
+      );
+    } catch (err: any) {
+      Alert.alert("Google Play Billing", err?.message || "Unable to start the purchase.");
+    }
+  };
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
+    return <View style={styles.center}><ActivityIndicator size="large" color="#d81b60" /></View>;
   }
 
-  // ==========================================
-  // SCREEN
-  // ==========================================
-
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
-
-      <Text style={styles.title}>
-        Employer Subscription
-      </Text>
-
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>Employer Subscriptions</Text>
       <Text style={styles.subtitle}>
-        Choose a subscription plan to access candidate
-        contact details and communicate with candidates.
+        Choose a subscription to access candidate search and contact features. Monthly and annual plans renew automatically; the 120-day plan is a one-time purchase.
       </Text>
 
-      {plans.length === 0 ? (
-
-        <Text>No subscription plans available.</Text>
-
-      ) : (
-
-        plans.map((plan) => (
-
-          <View
-            key={plan._id}
-            style={styles.card}
+      {plans.map((plan) => (
+        <View key={plan._id} style={styles.card}>
+          <Text style={styles.planName}>{plan.name}</Text>
+          <Text style={styles.price}>R{Number(plan.price).toFixed(2)}</Text>
+          <Text style={styles.duration}>Valid for {plan.durationDays} days</Text>
+          {plan.billingType === "subscription" ? (
+            <Text style={styles.renewal}>Automatically renews until cancelled in Google Play.</Text>
+          ) : (
+            <Text style={styles.renewal}>One-time payment. Renew manually when it expires.</Text>
+          )}
+          {plan.description ? <Text style={styles.description}>{plan.description}</Text> : null}
+          {plan.features?.map((feature, index) => (
+            <Text key={index} style={styles.feature}>✓ {feature}</Text>
+          ))}
+          <TouchableOpacity
+            style={[styles.button, (!connected || verifying || !plan.googlePlayProductId) && styles.disabled]}
+            disabled={!connected || verifying || !plan.googlePlayProductId}
+            onPress={() => handlePurchase(plan)}
           >
-
-            <Text style={styles.planName}>
-              {plan.name}
+            <Text style={styles.buttonText}>
+              {!plan.googlePlayProductId ? "Not configured yet" : verifying ? "Verifying..." : "Continue with Google Play"}
             </Text>
+          </TouchableOpacity>
+        </View>
+      ))}
 
-            <Text style={styles.price}>
-              R{plan.price}
-            </Text>
-
-            <Text style={styles.duration}>
-              Valid for {plan.durationDays} days
-            </Text>
-
-            {plan.description ? (
-              <Text style={styles.description}>
-                {plan.description}
-              </Text>
-            ) : null}
-
-            {/* FEATURES */}
-
-            {plan.features?.map(
-              (
-                feature: string,
-                index: number
-              ) => (
-
-                <Text
-                  key={index}
-                  style={styles.feature}
-                >
-                  ✓ {feature}
-                </Text>
-
-              )
-            )}
-
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() =>
-                subscribe(plan._id)
-              }
-            >
-
-              <Text style={styles.buttonText}>
-                Select This Plan
-              </Text>
-
-            </TouchableOpacity>
-
-          </View>
-
-        ))
-
-      )}
-
+      {verifying ? <Text style={styles.status}>{message || "Verifying purchase..."}</Text> : null}
+      {message && !verifying ? <Text style={styles.success}>{message}</Text> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {!connected ? <Text style={styles.status}>Connecting to Google Play...</Text> : null}
+      <TouchableOpacity style={styles.secondaryButton} onPress={() => router.back()}>
+        <Text style={styles.secondaryText}>Back</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-  },
-
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 10,
-  },
-
-  subtitle: {
-    fontSize: 16,
-    color: "#666",
-    lineHeight: 23,
-    marginBottom: 20,
-  },
-
-  card: {
-    backgroundColor: "#f7f7f7",
-    padding: 20,
-    borderRadius: 15,
-    marginBottom: 20,
-  },
-
-  planName: {
-    fontSize: 22,
-    fontWeight: "bold",
-  },
-
-  price: {
-    fontSize: 26,
-    fontWeight: "bold",
-    marginTop: 10,
-  },
-
-  duration: {
-    fontSize: 15,
-    color: "#666",
-    marginTop: 5,
-  },
-
-  description: {
-    marginTop: 12,
-    color: "#666",
-    lineHeight: 21,
-  },
-
-  feature: {
-    marginTop: 8,
-    fontSize: 15,
-  },
-
-  button: {
-    marginTop: 20,
-    backgroundColor: "#d81b60",
-    padding: 15,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-
+  container: { flex: 1, backgroundColor: "#fff" },
+  content: { padding: 20, paddingBottom: 40 },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  title: { fontSize: 28, fontWeight: "bold", marginBottom: 10 },
+  subtitle: { fontSize: 16, color: "#666", lineHeight: 23, marginBottom: 20 },
+  card: { backgroundColor: "#f7f7f7", padding: 20, borderRadius: 15, marginBottom: 18 },
+  planName: { fontSize: 22, fontWeight: "bold" },
+  price: { fontSize: 27, fontWeight: "bold", color: "#d81b60", marginTop: 9 },
+  duration: { fontSize: 15, color: "#666", marginTop: 5 },
+  renewal: { color: "#555", marginTop: 9, lineHeight: 20 },
+  description: { marginTop: 12, color: "#666", lineHeight: 21 },
+  feature: { marginTop: 8, fontSize: 15 },
+  button: { marginTop: 18, backgroundColor: "#d81b60", padding: 15, borderRadius: 10, alignItems: "center" },
+  disabled: { opacity: 0.45 },
+  buttonText: { color: "#fff", fontWeight: "bold" },
+  secondaryButton: { padding: 15, alignItems: "center" },
+  secondaryText: { color: "#444", fontWeight: "600" },
+  status: { color: "#555", textAlign: "center", marginVertical: 10 },
+  success: { color: "#237a3b", textAlign: "center", marginVertical: 10 },
+  error: { color: "#c62828", textAlign: "center", marginVertical: 10 },
 });
