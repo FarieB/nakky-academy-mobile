@@ -16,6 +16,7 @@ type CandidateBillingConfig = {
   productId: string | null;
   amount: number | null;
   billingType: "prepaid";
+  basePlanId?: string | null;
 };
 
 export default function PayVerificationScreen() {
@@ -51,7 +52,7 @@ export default function PayVerificationScreen() {
         Alert.alert("Not available yet", "Candidate verification has not been configured in Google Play Console.");
         return;
       }
-      await purchaseCandidateVerification(config.productId);
+      await purchaseCandidateVerification(config.productId, config.basePlanId || undefined);
     } catch (err: any) {
       Alert.alert("Google Play Billing", err?.message || "Unable to start the purchase.");
     }
