@@ -25,19 +25,20 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "expo-iap",
       "expo-router",
-     [
-      "expo-splash-screen",
-      {
-        "image": "./assets/images/logo.png",
-        "imageWidth": 120,
-        "resizeMode": "contain",
-        "backgroundColor": "#ffffff",
-        "dark": {
-          "backgroundColor": "#000000"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/logo.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
         }
-      }
-    ],
+      ],
       "expo-font",
       "expo-web-browser",
       "expo-video",
