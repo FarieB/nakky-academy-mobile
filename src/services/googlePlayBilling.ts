@@ -99,43 +99,45 @@ export function useNakkyGooglePlayBilling() {
     setMessage("");
     pendingPurchase.current = context;
 
-    const isSubscription = context.isSubscription;
+    try {
+      if (context.isSubscription) {
+        const items = await fetchStoreProducts({
+          skus: [productId],
+          type: "subs",
+        });
+        const storeProduct: any = items?.find((item: any) => item.id === productId);
+        const offers: any[] = storeProduct?.subscriptionOffers || [];
+        const offer = offers.find((item: any) =>
+          !basePlanId || item.basePlanIdAndroid === basePlanId
+        ) || offers[0];
+        const offerToken = offer?.offerTokenAndroid || offer?.offerToken;
 
-    if (isSubscription) {
-      const items = await fetchStoreProducts({
-        skus: [productId],
-        type: "subs",
-      });
-      const storeProduct: any = items?.find((item: any) => item.id === productId);
-      const offers: any[] = storeProduct?.subscriptionOffers || [];
-      const offer = offers.find((item: any) =>
-        !basePlanId || item.basePlanIdAndroid === basePlanId
-      ) || offers[0];
-      const offerToken = offer?.offerTokenAndroid || offer?.offerToken;
+        if (!offerToken) {
+          throw new Error("The selected Google Play subscription offer is unavailable. Check its base plan in Play Console.");
+        }
 
-      if (!offerToken) {
-        pendingPurchase.current = null;
-        throw new Error("The selected Google Play subscription offer is unavailable. Check its base plan in Play Console.");
+        await iap.requestPurchase({
+          request: {
+            google: {
+              skus: [productId],
+              subscriptionOffers: [{ sku: productId, offerToken }],
+            },
+          },
+          type: "subs",
+        });
+        return;
       }
 
       await iap.requestPurchase({
         request: {
-          google: {
-            skus: [productId],
-            subscriptionOffers: [{ sku: productId, offerToken }],
-          },
+          google: { skus: [productId] },
         },
-        type: "subs",
+        type: "in-app",
       });
-      return;
+    } catch (error) {
+      pendingPurchase.current = null;
+      throw error;
     }
-
-    await iap.requestPurchase({
-      request: {
-        google: { skus: [productId] },
-      },
-      type: "in-app",
-    });
   }, [iap.connected, iap.requestPurchase]);
 
   const purchaseCourse = useCallback((courseId: string, productId: string) =>
@@ -146,12 +148,12 @@ export function useNakkyGooglePlayBilling() {
       isSubscription: false,
     }), [startPurchase]);
 
-  const purchaseCandidateVerification = useCallback((productId: string) =>
+  const purchaseCandidateVerification = useCallback((productId: string, basePlanId?: string) =>
     startPurchase(productId, {
       purchaseType: "candidate_verification",
       isConsumable: false,
       isSubscription: true,
-    }), [startPurchase]);
+    }, basePlanId), [startPurchase]);
 
   const purchaseEmployerPlan = useCallback((
     planId: string,
