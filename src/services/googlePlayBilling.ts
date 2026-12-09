@@ -16,7 +16,9 @@ type PurchaseContext = {
 
 export function useNakkyGooglePlayBilling() {
   const pendingPurchase = useRef<PurchaseContext | null>(null);
+  const lastPurchase = useRef<any>(null);
   const finishTransactionRef = useRef<any>(null);
+  const [retryAvailable, setRetryAvailable] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -53,12 +55,16 @@ export function useNakkyGooglePlayBilling() {
       });
 
       pendingPurchase.current = null;
+      lastPurchase.current = null;
+      setRetryAvailable(false);
       setMessage("Payment verified successfully. Your Nakky Academy access has been updated.");
     } catch (err: any) {
       const serverMessage =
         err?.response?.data?.message ||
         err?.message ||
         "We could not verify this purchase. Please try again.";
+      lastPurchase.current = purchase;
+      setRetryAvailable(true);
       setError(serverMessage);
       setMessage("");
     } finally {
@@ -71,6 +77,8 @@ export function useNakkyGooglePlayBilling() {
     setError(messageText);
     setMessage("");
     pendingPurchase.current = null;
+    lastPurchase.current = null;
+    setRetryAvailable(false);
   }, []);
 
   const iap = useIAP({
@@ -79,6 +87,12 @@ export function useNakkyGooglePlayBilling() {
   });
 
   finishTransactionRef.current = iap.finishTransaction;
+
+  const retryVerification = useCallback(() => {
+    if (lastPurchase.current && pendingPurchase.current) {
+      void onPurchaseSuccess(lastPurchase.current);
+    }
+  }, [onPurchaseSuccess]);
 
   const startPurchase = useCallback(async (
     productId: string,
@@ -172,6 +186,8 @@ export function useNakkyGooglePlayBilling() {
     verifying,
     message,
     error,
+    retryAvailable,
+    retryVerification,
     clearStatus: () => {
       setMessage("");
       setError("");
