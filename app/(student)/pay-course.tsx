@@ -30,6 +30,8 @@ export default function PayCourseScreen() {
     verifying,
     message,
     error,
+    retryAvailable,
+    retryVerification,
     purchaseCourse,
   } = useNakkyGooglePlayBilling();
 
@@ -104,6 +106,11 @@ export default function PayCourseScreen() {
       {verifying ? <Text style={styles.status}>{message || "Verifying purchase..."}</Text> : null}
       {message && !verifying ? <Text style={styles.success}>{message}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {retryAvailable ? (
+        <TouchableOpacity style={styles.retryButton} onPress={retryVerification} disabled={verifying}>
+          <Text style={styles.retryText}>Retry purchase verification</Text>
+        </TouchableOpacity>
+      ) : null}
       <Text style={styles.noteBottom}>Your course unlocks only after Nakky Academy verifies the purchase with Google Play.</Text>
     </ScrollView>
   );
@@ -127,4 +134,6 @@ const styles = StyleSheet.create({
   success: { color: "#237a3b", textAlign: "center", marginVertical: 10 },
   status: { color: "#555", textAlign: "center", marginTop: 14 },
   error: { color: "#c62828", textAlign: "center", marginTop: 14 },
+  retryButton: { padding: 14, borderWidth: 1, borderColor: "#d81b60", borderRadius: 10, alignItems: "center", marginTop: 12 },
+  retryText: { color: "#d81b60", fontWeight: "bold" },
 });
