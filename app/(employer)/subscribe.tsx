@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -105,6 +106,12 @@ export default function SubscribeScreen() {
       {message && !verifying ? <Text style={styles.success}>{message}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!connected ? <Text style={styles.status}>Connecting to Google Play...</Text> : null}
+      <TouchableOpacity
+        style={styles.manageButton}
+        onPress={() => Linking.openURL("https://play.google.com/store/account/subscriptions")}
+      >
+        <Text style={styles.manageText}>Manage or cancel a subscription in Google Play</Text>
+      </TouchableOpacity>
       <TouchableOpacity style={styles.secondaryButton} onPress={() => router.back()}>
         <Text style={styles.secondaryText}>Back</Text>
       </TouchableOpacity>
@@ -128,6 +135,8 @@ const styles = StyleSheet.create({
   button: { marginTop: 18, backgroundColor: "#d81b60", padding: 15, borderRadius: 10, alignItems: "center" },
   disabled: { opacity: 0.45 },
   buttonText: { color: "#fff", fontWeight: "bold" },
+  manageButton: { padding: 14, borderWidth: 1, borderColor: "#d81b60", borderRadius: 10, marginTop: 8, alignItems: "center" },
+  manageText: { color: "#d81b60", fontWeight: "600", textAlign: "center" },
   secondaryButton: { padding: 15, alignItems: "center" },
   secondaryText: { color: "#444", fontWeight: "600" },
   status: { color: "#555", textAlign: "center", marginVertical: 10 },
