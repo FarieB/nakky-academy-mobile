@@ -1,5 +1,4 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -22,7 +21,6 @@ export default function CourseDetails() {
   }>();
 
   const [loading, setLoading] = useState(true);
-  const [processingPayment, setProcessingPayment] = useState(false);
 
   const [course, setCourse] = useState<any>(null);
   const [paymentDetails, setPaymentDetails] = useState<any>(null);
@@ -159,125 +157,6 @@ export default function CourseDetails() {
   );
 
   // =====================================================
-  // CREATE EFT PAYMENT
-  // =====================================================
-
-  const createPayment = async () => {
-    try {
-      setProcessingPayment(true);
-
-      await setupAuth();
-
-      if (!id) {
-        Alert.alert(
-          "Error",
-          "Course information is missing."
-        );
-
-        return;
-      }
-
-      const res = await API.post("/payments/course", {
-        courseId: id,
-      });
-
-      console.log(
-        "COURSE PAYMENT CREATED:",
-        res.data
-      );
-
-      setPaymentDetails(res.data);
-
-      setPaymentStatus(
-        res.data?.payment?.status || "pending"
-      );
-
-      Alert.alert(
-        "Payment Details Ready",
-        "Your EFT payment details are now available below. Please make the full payment using the exact payment reference shown."
-      );
-    } catch (err: any) {
-      console.log(
-        "COURSE PAYMENT ERROR:",
-        err?.response?.data ||
-          err?.message
-      );
-
-      Alert.alert(
-        "Payment Error",
-        err?.response?.data?.message ||
-          err?.message ||
-          "Unable to create course payment."
-      );
-    } finally {
-      setProcessingPayment(false);
-    }
-  };
-
-  // =====================================================
-  // COPY PAYMENT REFERENCE
-  // =====================================================
-
-  const copyReference = async () => {
-    const reference =
-      paymentDetails?.payment?.paymentReference;
-
-    if (!reference) {
-      Alert.alert(
-        "Reference Unavailable",
-        "The payment reference is not available."
-      );
-
-      return;
-    }
-
-    try {
-      await Clipboard.setStringAsync(reference);
-
-      Alert.alert(
-        "Copied",
-        "Payment reference copied successfully."
-      );
-    } catch (err) {
-      Alert.alert(
-        "Error",
-        "Unable to copy the payment reference."
-      );
-    }
-  };
-
-  // =====================================================
-  // UPLOAD PROOF
-  // =====================================================
-
-  const uploadProof = () => {
-    const payment =
-      paymentDetails?.payment;
-
-    if (!payment?._id) {
-      Alert.alert(
-        "Payment Required",
-        "Please create your EFT payment request first."
-      );
-
-      return;
-    }
-
-    router.push({
-      pathname: "/(student)/upload-proof",
-      params: {
-        paymentId: String(payment._id),
-        courseId: String(id),
-        paymentReference:
-          String(payment.paymentReference || ""),
-        amount: String(payment.amount || ""),
-        courseTitle:
-          String(course?.title || ""),
-      },
-    } as any);
-  };
-
-  // =====================================================
   // LOADING
   // =====================================================
 
@@ -309,47 +188,17 @@ export default function CourseDetails() {
   }
 
   // =====================================================
-  // PAYMENT DATA
+  // PAYMENT STATUS
   // =====================================================
 
-  const payment =
-    paymentDetails?.payment || null;
-
-  const bankingDetails =
-    paymentDetails?.bankingDetails || null;
-
-  const enrollment =
-    paymentDetails?.enrollment || null;
-
-  const proofStatus =
-    payment?.proofStatus ||
-    paymentDetails?.proofStatus ||
-    "not_submitted";
-
-  const currentPaymentStatus =
-    payment?.status ||
-    paymentStatus ||
-    enrollment?.paymentStatus ||
-    null;
+  const enrollment = paymentDetails?.enrollment || null;
+  const payment = paymentDetails?.payment || null;
 
   const isPaid =
-  currentPaymentStatus === "paid" ||
-  enrollment?.paymentStatus === "paid" ||
-  course?.paymentStatus === "paid";
-
-  const hasPendingPayment =
-    payment &&
-    payment.status === "pending";
-
-  const hasRejectedPayment =
-    payment &&
-    payment.status === "failed";
-
-  const proofSubmitted =
-    proofStatus === "submitted";
-
-  const proofApproved =
-    proofStatus === "approved";
+    payment?.status === "paid" ||
+    enrollment?.paymentStatus === "paid" ||
+    paymentStatus === "paid" ||
+    course?.paymentStatus === "paid";
 
   // =====================================================
   // MAIN SCREEN
@@ -485,311 +334,30 @@ export default function CourseDetails() {
       </View>
 
       {/* ========================================= */}
-      {/* EXISTING EFT PAYMENT */}
-      {/* ========================================= */}
-
-      {payment && bankingDetails && !isPaid && (
-        <View style={styles.paymentCard}>
-          <Text style={styles.paymentTitle}>
-            🏦 EFT Payment Details
-          </Text>
-
-          <Text style={styles.paymentNotice}>
-            Use the banking details below to
-            make your full course payment.
-          </Text>
-
-          {/* ACCOUNT NAME */}
-
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>
-              Account Name
-            </Text>
-
-            <Text style={styles.paymentValue}>
-              {bankingDetails.accountName}
-            </Text>
-          </View>
-
-          {/* BANK */}
-
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>
-              Bank
-            </Text>
-
-            <Text style={styles.paymentValue}>
-              {bankingDetails.bankName}
-            </Text>
-          </View>
-
-          {/* ACCOUNT NUMBER */}
-
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>
-              Account Number
-            </Text>
-
-            <Text style={styles.paymentValue}>
-              {bankingDetails.accountNumber}
-            </Text>
-          </View>
-
-          {/* BRANCH */}
-
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>
-              Branch Code
-            </Text>
-
-            <Text style={styles.paymentValue}>
-              {bankingDetails.branchCode}
-            </Text>
-          </View>
-
-          {/* ACCOUNT TYPE */}
-
-          <View style={styles.paymentRow}>
-            <Text style={styles.paymentLabel}>
-              Account Type
-            </Text>
-
-            <Text style={styles.paymentValue}>
-              {bankingDetails.accountType}
-            </Text>
-          </View>
-
-          {/* AMOUNT */}
-
-          <View style={styles.amountBox}>
-            <Text style={styles.amountLabel}>
-              Amount to Pay
-            </Text>
-
-            <Text style={styles.amount}>
-              R
-              {Number(
-                payment.amount
-              ).toLocaleString()}
-            </Text>
-          </View>
-
-          {/* REFERENCE */}
-
-          <View style={styles.referenceBox}>
-            <Text style={styles.referenceLabel}>
-              IMPORTANT: PAYMENT REFERENCE
-            </Text>
-
-            <Text style={styles.reference}>
-              {payment.paymentReference}
-            </Text>
-
-            <TouchableOpacity
-              style={styles.copyButton}
-              onPress={copyReference}
-            >
-              <Text style={styles.copyButtonText}>
-                📋 Copy Reference
-              </Text>
-            </TouchableOpacity>
-
-            <Text style={styles.referenceNotice}>
-              Use this exact reference when
-              making your EFT payment.
-            </Text>
-          </View>
-
-          {/* ===================================== */}
-          {/* PAYMENT STATUS */}
-          {/* ===================================== */}
-
-          {hasPendingPayment && (
-            <View style={styles.pendingBox}>
-              <Text style={styles.pendingTitle}>
-                ⏳ Payment Pending
-              </Text>
-
-              {proofSubmitted ? (
-                <Text style={styles.pendingText}>
-                  Your proof of payment has been
-                  submitted and is awaiting
-                  verification by Nakky Academy.
-                </Text>
-              ) : (
-                <Text style={styles.pendingText}>
-                  Make your EFT payment and then
-                  upload your proof of payment
-                  below.
-                </Text>
-              )}
-            </View>
-          )}
-
-          {/* ===================================== */}
-          {/* UPLOAD PROOF */}
-          {/* ===================================== */}
-
-          {hasPendingPayment && (
-            <TouchableOpacity
-              style={styles.proofButton}
-              onPress={uploadProof}
-            >
-              <Text style={styles.proofButtonText}>
-                {proofSubmitted
-                  ? "📄 View / Replace Proof of Payment"
-                  : "📤 Upload Proof of Payment"}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-
-      {/* ========================================= */}
-      {/* REJECTED PAYMENT */}
-      {/* ========================================= */}
-
-      {hasRejectedPayment && (
-        <View style={styles.rejectedCard}>
-          <Text style={styles.rejectedTitle}>
-            ❌ Payment Rejected
-          </Text>
-
-          <Text style={styles.rejectedText}>
-            Your previous payment was rejected by
-            Nakky Academy.
-          </Text>
-
-          {payment.adminNotes ? (
-            <View style={styles.notesBox}>
-              <Text style={styles.notesLabel}>
-                Admin Note
-              </Text>
-
-              <Text style={styles.notesText}>
-                {payment.adminNotes}
-              </Text>
-            </View>
-          ) : null}
-
-          <TouchableOpacity
-            style={styles.buyButton}
-            onPress={createPayment}
-            disabled={processingPayment}
-          >
-            {processingPayment ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.buyText}>
-                💳 Create New EFT Payment
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* ========================================= */}
-{/* PENDING EFT PAYMENT - RETURNING STUDENT */}
-{/* ========================================= */}
-
-{payment &&
-  payment.status === "pending" &&
-  !isPaid && (
-    <View style={styles.paymentRequiredCard}>
-      <Text style={styles.paymentRequiredTitle}>
-        🏦 EFT Payment Pending
-      </Text>
-
-      <Text style={styles.paymentRequiredText}>
-        You have already created an EFT payment
-        request for this course.
-      </Text>
-
-      <Text style={styles.paymentRequiredText}>
-        Complete the EFT using the payment reference
-        shown below, then upload your proof of payment.
-      </Text>
-
-      <View style={styles.referenceBox}>
-        <Text style={styles.referenceLabel}>
-          PAYMENT REFERENCE
-        </Text>
-
-        <Text style={styles.reference}>
-          {payment.paymentReference}
-        </Text>
-
-        <TouchableOpacity
-          style={styles.copyButton}
-          onPress={copyReference}
-        >
-          <Text style={styles.copyButtonText}>
-            📋 Copy Reference
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity
-        style={styles.buyButton}
-        onPress={() => {
-          // EFT details are already loaded.
-          // Scroll naturally to the payment section.
-          Alert.alert(
-            "EFT Payment Details",
-            "Your EFT payment details are displayed on this page. Please use the banking details and exact payment reference shown above."
-          );
-        }}
-      >
-        <Text style={styles.buyText}>
-          🏦 View EFT Payment Details
-        </Text>
-      </TouchableOpacity>
-
-      {payment.proofStatus !== "submitted" && (
-        <TouchableOpacity
-          style={styles.proofButton}
-          onPress={uploadProof}
-        >
-          <Text style={styles.proofButtonText}>
-            📤 Upload Proof of Payment
-          </Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  )}
-
-
-      {/* ========================================= */}
-      {/* NO PAYMENT YET */}
-      {/* ========================================= */}
-
-      {!payment && !isPaid && (
+      {/* GOOGLE PLAY PAYMENT */}
+      {!isPaid && (
         <View style={styles.paymentRequiredCard}>
           <Text style={styles.paymentRequiredTitle}>
             💳 Payment Required
           </Text>
 
           <Text style={styles.paymentRequiredText}>
-            You need to make full payment before
-            you can access the course.
+            Complete your course payment securely through Google Play
+            to unlock lifetime access to your course.
           </Text>
 
           <TouchableOpacity
             style={styles.buyButton}
-            onPress={createPayment}
-            disabled={processingPayment}
+            onPress={() =>
+              router.push({
+                pathname: "/(student)/pay-course",
+                params: { courseId: course._id },
+              } as any)
+            }
           >
-            {processingPayment ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.buyText}>
-                💳 Pay R
-                {Number(
-                  course.price || 1200
-                ).toLocaleString()}{" "}
-                via EFT
-              </Text>
-            )}
+            <Text style={styles.buyText}>
+              Pay R{Number(course.price || 1420).toLocaleString()} with Google Play
+            </Text>
           </TouchableOpacity>
         </View>
       )}

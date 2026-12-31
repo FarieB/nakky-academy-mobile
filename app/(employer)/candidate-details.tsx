@@ -1056,6 +1056,58 @@ if (candidate) {
           )}
         </View>
 
+                {/* ========================= */}
+        {/* CANDIDATE PLACEMENT DISCLAIMER */}
+        {/* ========================= */}
+
+        <View style={styles.disclaimerCard}>
+          <Text style={styles.disclaimerTitle}>
+            Important Notice – Candidate Placement Disclaimer
+          </Text>
+
+          <Text style={styles.disclaimerText}>
+            Nakky Academy acts as a caregiver training,
+            verification and placement facilitator. While
+            reasonable steps may be taken to verify the
+            information and references provided by candidates,
+            Nakky Academy does not guarantee a candidate's
+            future conduct, performance, honesty, reliability
+            or suitability for a particular position.
+          </Text>
+
+          <Text style={styles.disclaimerText}>
+            Once a candidate is introduced to or placed with
+            an employer, the employer is responsible for
+            conducting any additional checks they consider
+            necessary, confirming the candidate's suitability,
+            providing appropriate supervision and managing
+            the employment relationship.
+          </Text>
+
+          <Text style={styles.disclaimerText}>
+            Nakky Academy shall not be held responsible for
+            independent acts, omissions, misconduct,
+            negligence, dishonesty, damage, loss or harm
+            caused by a candidate during or outside their
+            engagement with an employer, except to the extent
+            that such liability cannot lawfully be excluded
+            or arises from Nakky Academy's own negligence,
+            misconduct or breach of legal obligations.
+          </Text>
+
+          <Text style={styles.disclaimerText}>
+            Employers are encouraged to establish clear
+            employment agreements, verify relevant credentials
+            and references, and take appropriate precautions
+            when employing any caregiver.
+          </Text>
+
+          <Text style={styles.disclaimerEmphasis}>
+            By proceeding with a placement, the employer
+            acknowledges and accepts these terms.
+          </Text>
+        </View>
+
         {/* ========================= */}
         {/* ACTION BUTTONS */}
         {/* ========================= */}
@@ -1453,6 +1505,39 @@ const styles = StyleSheet.create({
     color: "#2E7D32",
     fontWeight: "600",
     marginTop: 10,
+  },
+
+    disclaimerCard: {
+    backgroundColor: "#FFF8E8",
+    marginHorizontal: 18,
+    marginTop: 15,
+    marginBottom: 15,
+    padding: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E8C979",
+  },
+
+  disclaimerTitle: {
+    fontSize: 17,
+    fontWeight: "bold",
+    color: "#8A5A00",
+    marginBottom: 12,
+    lineHeight: 24,
+  },
+
+  disclaimerText: {
+    fontSize: 14,
+    color: "#444444",
+    lineHeight: 22,
+    marginBottom: 12,
+  },
+
+  disclaimerEmphasis: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#8A5A00",
+    lineHeight: 22,
   },
 
   interviewButton: {

@@ -76,8 +76,8 @@ export default function PayVerificationScreen() {
             {config?.amount != null ? `R${config.amount.toFixed(2)}` : "Price unavailable"}
           </Text>
         )}
-        <Text style={styles.note}>
-          This is a prepaid one-year purchase. It does not automatically renew.
+        <Text style={styles.note}>This is an annual subscription that automatically renews unless cancelled before the next billing date.
+          .
         </Text>
       </View>
 

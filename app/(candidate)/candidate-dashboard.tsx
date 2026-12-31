@@ -1,3 +1,4 @@
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -51,7 +52,7 @@ type DashboardData = {
     verificationStatus?: string;
     verifiedBadge?: boolean;
   };
-    profileCompletion?: {
+  profileCompletion?: {
     percentage: number;
     completed: number;
     total: number;
@@ -84,7 +85,7 @@ export default function CandidateDashboard() {
       const [dashboardResponse, subscriptionResponse] =
         await Promise.allSettled([
           API.get("/dashboard"),
-         API.get("/payments/candidate-subscription")
+          API.get("/payments/candidate-subscription")
         ]);
 
       if (dashboardResponse.status === "fulfilled") {
@@ -232,6 +233,10 @@ export default function CandidateDashboard() {
     router.push("/(candidate)/notifications");
   };
 
+  const openHelpSupport = () => {
+    router.push("/help-support");
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
@@ -353,7 +358,7 @@ export default function CandidateDashboard() {
               </Text>
             ) : (
               <Text style={styles.statusDescription}>
-                Your R200 candidate verification payment also provides your
+                Your R240 candidate verification payment also provides your
                 annual marketplace subscription.
               </Text>
             )}
@@ -403,7 +408,6 @@ export default function CandidateDashboard() {
               </Text>
             </View>
 
-            
             <View style={styles.completionHeader}>
               <Text style={styles.profileStatusText}>
                 Profile completion
@@ -436,7 +440,6 @@ export default function CandidateDashboard() {
                 ? `${profileCompletion.completed} of ${profileCompletion.total} profile sections completed`
                 : "Refresh your dashboard to load your profile completion."}
             </Text>
-
 
             <TouchableOpacity
               style={styles.outlineButton}
@@ -546,7 +549,7 @@ export default function CandidateDashboard() {
               <Text style={styles.menuTitle}>Verification & Subscription</Text>
 
               <Text style={styles.menuText}>
-                Manage your R200 annual verification and marketplace access.
+                Manage your R240 annual verification and marketplace access.
               </Text>
             </View>
 
@@ -571,11 +574,32 @@ export default function CandidateDashboard() {
 
             <Text style={styles.arrow}>›</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={openHelpSupport}
+          >
+            <View style={styles.menuIconContainer}>
+              <Text style={styles.menuIcon}>❓</Text>
+            </View>
+
+            <View style={styles.menuContent}>
+              <Text style={styles.menuTitle}>Help & Support</Text>
+
+              <Text style={styles.menuText}>
+                Get assistance with your account, payments and other questions.
+              </Text>
+            </View>
+
+            <Text style={styles.arrow}>›</Text>
+          </TouchableOpacity>
         </View>
 
         {/* RULE NOTICE */}
         <View style={styles.infoCard}>
-          <Text style={styles.infoTitle}>How marketplace communication works</Text>
+          <Text style={styles.infoTitle}>
+            How marketplace communication works
+          </Text>
 
           <Text style={styles.infoText}>
             You can create your profile, upload documents, browse opportunities
@@ -583,7 +607,7 @@ export default function CandidateDashboard() {
           </Text>
 
           <Text style={styles.infoText}>
-            Your R200 verification payment activates your candidate
+            Your R240 verification payment activates your candidate
             verification and one-year marketplace subscription after approval.
           </Text>
 
@@ -1039,7 +1063,6 @@ const styles = StyleSheet.create({
     height: 20,
   },
 
-  
   completionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1067,5 +1090,4 @@ const styles = StyleSheet.create({
     backgroundColor: "#D41472",
     borderRadius: 8,
   },
-
 });

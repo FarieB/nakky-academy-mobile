@@ -204,6 +204,10 @@ export default function EmployerDashboard() {
     router.push("/notifications");
   };
 
+  const openHelpSupport = () => {
+    router.push("/help-support");
+  };
+
   const openJobPosts = () => router.push("/(employer)/job-posts");
 
   const formatExpiry = () => {
@@ -687,6 +691,27 @@ export default function EmployerDashboard() {
 
               <Text style={styles.menuText}>
                 Manage your employer marketplace subscription.
+              </Text>
+            </View>
+
+            <Text style={styles.arrow}>›</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={openHelpSupport}
+          >
+            <View style={styles.menuIconContainer}>
+              <Text style={styles.menuIcon}>💬</Text>
+            </View>
+
+            <View style={styles.menuContent}>
+              <Text style={styles.menuTitle}>
+                Help & Support
+              </Text>
+
+              <Text style={styles.menuText}>
+                Contact Nakky Academy for assistance.
               </Text>
             </View>
 

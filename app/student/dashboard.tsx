@@ -187,10 +187,28 @@ export default function StudentDashboard() {
   };
 
   // ============================================================
-  // OPEN COURSE
-  // ============================================================
+  // CHECK COURSE PAYMENT STATUS
+  const checkCoursePayment = async (courseId: string) => {
+    try {
+      const response = await API.get(
+        `/payments/course/${String(courseId)}`
+      );
 
-  const goToCourse = (enrollment?: any) => {
+      return (
+        response.data?.payment?.status === "paid" ||
+        response.data?.enrollment?.paymentStatus === "paid"
+      );
+    } catch (err: any) {
+      console.log(
+        "COURSE PAYMENT CHECK ERROR:",
+        err?.response?.data || err?.message
+      );
+      return false;
+    }
+  };
+
+  // OPEN COURSE
+  const goToCourse = async (enrollment?: any) => {
     const courseId =
       enrollment?.course?._id ||
       enrollment?.course;
@@ -200,43 +218,51 @@ export default function StudentDashboard() {
       return;
     }
 
-    router.push({
-      pathname: "/(student)/course-player",
-      params: {
-        id: String(courseId),
-      },
-    } as any);
+    const isPaid = await checkCoursePayment(String(courseId));
+
+    if (isPaid) {
+      router.push({
+        pathname: "/(student)/course-player",
+        params: { id: String(courseId) },
+      } as any);
+    } else {
+      router.push({
+        pathname: "/(student)/course-details",
+        params: { id: String(courseId) },
+      } as any);
+    }
   };
 
-  // ============================================================
   // CONTINUE LEARNING
-  // ============================================================
-
-  const continueCourse = (enrollment: any) => {
+  const continueCourse = async (enrollment: any) => {
     const courseId =
       enrollment?.course?._id ||
       enrollment?.course;
 
     if (!courseId) return;
 
-    const position =
-      getResumePosition(enrollment);
+    const isPaid = await checkCoursePayment(String(courseId));
+
+    if (!isPaid) {
+      router.push({
+        pathname: "/(student)/course-details",
+        params: { id: String(courseId) },
+      } as any);
+      return;
+    }
+
+    const position = getResumePosition(enrollment);
 
     router.push({
       pathname: "/(student)/lesson-player",
       params: {
         courseId: String(courseId),
-        moduleIndex: String(
-          position.moduleIndex
-        ),
-        lessonIndex: String(
-          position.lessonIndex
-        ),
+        moduleIndex: String(position.moduleIndex),
+        lessonIndex: String(position.lessonIndex),
       },
     } as any);
   };
 
-  // ============================================================
   // LOADING
   // ============================================================
 
@@ -637,6 +663,13 @@ export default function StudentDashboard() {
           router.push(
             "/student/courses" as any
           )
+        }
+      />
+
+      <DashboardButton
+        title="Help & Support"
+        onPress={() =>
+          router.push("/help-support")
         }
       />
 

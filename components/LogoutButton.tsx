@@ -1,6 +1,14 @@
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { Alert, StyleSheet, Text, TouchableOpacity } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import {
+  Alert,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+} from "react-native";
+
 import API from "../src/services/api";
 
 export default function LogoutButton() {
@@ -19,12 +27,51 @@ export default function LogoutButton() {
           text: "Logout",
           style: "destructive",
           onPress: async () => {
-            await AsyncStorage.removeItem("token");
-            await AsyncStorage.removeItem("user");
+            try {
+              // Read the refresh token from secure storage.
+              const refreshToken =
+                await SecureStore.getItemAsync(
+                  "refreshToken"
+                );
 
-            delete API.defaults.headers.common.Authorization;
+              // Ask the backend to revoke the session.
+              // Local logout must still work if the
+              // network is unavailable.
+              if (refreshToken) {
+                try {
+                  await API.post("/auth/logout", {
+                    refreshToken,
+                  });
+                } catch (error) {
+                  console.log(
+                    "SERVER LOGOUT ERROR:",
+                    error
+                  );
+                }
+              }
+            } finally {
+              try {
+                // Clear local authentication state.
+                await AsyncStorage.multiRemove(["token", "user"]);
 
-            router.replace("/login");
+                await SecureStore.deleteItemAsync(
+                  "refreshToken"
+                );
+              } catch (error) {
+                console.error(
+                  "LOCAL LOGOUT ERROR:",
+                  error
+                );
+              } finally {
+                // Remove the default authorization header.
+                delete API.defaults.headers.common[
+                  "Authorization"
+                ];
+
+                // Return to the login screen.
+                router.replace("/login");
+              }
+            }
           },
         },
       ]
@@ -35,6 +82,7 @@ export default function LogoutButton() {
     <TouchableOpacity
       style={styles.button}
       onPress={logout}
+      activeOpacity={0.8}
     >
       <Text style={styles.text}>Logout</Text>
     </TouchableOpacity>
@@ -52,7 +100,7 @@ const styles = StyleSheet.create({
   },
 
   text: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontWeight: "bold",
     fontSize: 16,
   },
