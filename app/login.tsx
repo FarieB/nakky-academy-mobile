@@ -42,18 +42,12 @@ export default function LoginScreen() {
 
     const loadPreferences = async () => {
       try {
-        const [savedEmail, savedKeepLoggedIn] =
+       const [savedEmail, savedPassword, savedKeepLoggedIn] =
           await Promise.all([
             AsyncStorage.getItem(SAVED_EMAIL_KEY),
+            SecureStore.getItemAsync("savedCredentialPassword"),
             AsyncStorage.getItem(KEEP_LOGGED_IN_KEY),
           ]);
-
-        // Remove passwords saved by older app versions.
-        await Promise.allSettled([
-          SecureStore.deleteItemAsync("savedCredentialPassword"),
-          SecureStore.deleteItemAsync("savedCredentialEmail"),
-          AsyncStorage.removeItem("rememberPassword"),
-        ]);
 
         if (!mounted) return;
 
@@ -62,6 +56,10 @@ export default function LoginScreen() {
 
         if (savedEmail) {
           setEmail(savedEmail);
+        }
+
+        if (savedPassword) {
+          setPassword(savedPassword);
         }
       } catch (error) {
         console.error("LOGIN PREFERENCES ERROR:", error);
@@ -80,23 +78,33 @@ export default function LoginScreen() {
   }, []);
 
   // Remember email preference.
-  const handleRememberMeChange = async () => {
-    const nextValue = !rememberMe;
-    setRememberMe(nextValue);
+ const handleRememberMeChange = async () => {
+  const nextValue = !rememberMe;
+  setRememberMe(nextValue);
 
-    try {
-      if (!nextValue) {
-        await AsyncStorage.removeItem(SAVED_EMAIL_KEY);
-      } else if (email.trim()) {
+  try {
+    if (!nextValue) {
+      await AsyncStorage.removeItem(SAVED_EMAIL_KEY);
+      await SecureStore.deleteItemAsync("savedCredentialPassword");
+    } else {
+      if (email.trim()) {
         await AsyncStorage.setItem(
           SAVED_EMAIL_KEY,
           email.trim().toLowerCase()
         );
       }
-    } catch (error) {
-      console.error("REMEMBER EMAIL ERROR:", error);
+
+      if (password) {
+        await SecureStore.setItemAsync(
+          "savedCredentialPassword",
+          password
+        );
+      }
     }
-  };
+  } catch (error) {
+    console.error("REMEMBER CREDENTIALS ERROR:", error);
+  }
+};
 
   // Remember whether the user wants a persistent session.
   const handleKeepLoggedInChange = async () => {
@@ -151,15 +159,24 @@ export default function LoginScreen() {
         );
       }
 
-      // Save the email only when Remember me is selected.
-      if (rememberMe) {
-        await AsyncStorage.setItem(
-          SAVED_EMAIL_KEY,
-          normalizedEmail
-        );
-      } else {
-        await AsyncStorage.removeItem(SAVED_EMAIL_KEY);
-      }
+      // Save login credentials securely when Remember me is selected.
+        if (rememberMe) {
+          await AsyncStorage.setItem(
+            SAVED_EMAIL_KEY,
+            normalizedEmail
+          );
+
+          await SecureStore.setItemAsync(
+            "savedCredentialPassword",
+            password
+          );
+        } else {
+          await AsyncStorage.removeItem(SAVED_EMAIL_KEY);
+
+          await SecureStore.deleteItemAsync(
+            "savedCredentialPassword"
+          );
+        }
 
       // Save the session preference.
       await AsyncStorage.setItem(
@@ -332,7 +349,7 @@ export default function LoginScreen() {
               rememberMe,
               handleRememberMeChange,
               "Remember me",
-              "Save my email address on this device."
+              "Save my email and password securely on this device."
             )}
 
             {renderCheckbox(
